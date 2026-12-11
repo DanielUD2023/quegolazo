@@ -420,8 +420,12 @@ async function settle(){
  S.err='';S.msg='';let n=0;
  try{for(let i=0;i<ids.length;i+=20){
   S.busy='Actualizando resultados…';render();
-  const r=await api('/fixtures?ids='+ids.slice(i,i+20).join('-'));
-  (r||[]).forEach(x=>{const f=parseFx(x);
+  /* plan gratis: /fixtures?ids= no permitido -> se consulta por fecha (ayer/hoy/mañana) y se filtra por id */
+  const want=new Set(ids.slice(i,i+20)),tsOf={};bets.forEach(b=>{if(b.fx)tsOf[b.fx]=b.ts});Object.values(preds).forEach(p=>{tsOf[p.id]=p.ts});
+  const days=[...new Set([...want].map(id=>new Date(tsOf[id]||Date.now()).toISOString().slice(0,10)))];
+  let r=[],derr=null;for(const d of days){try{r=r.concat(((await api('/fixtures?date='+d))||[]).filter(x=>want.has(x.fixture.id)))}catch(e){if(/límite diario|key|Falta/i.test(e.message))throw e;derr=e}}
+  if(!r.length&&derr)throw derr;
+  r.forEach(x=>{const f=parseFx(x);
    if(f.st=='void'){bets.forEach(b=>{if(b.fx==f.id&&b.st=='pend'){b.st='void';b.prof=0}});delete preds[f.id];n++;return}
    if(f.st!='fin')return;
    const sc=f.ft||[f.hs,f.as];if(sc[0]==null||sc[1]==null)return;
