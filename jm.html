@@ -812,7 +812,8 @@ function syncCard(){
  const est=st=='on'?`<span class="pill ok">Sincronizado · ${esc(SYNC.email)}</span>`:st=='load'?'<span class="spin"></span> Conectando…':st=='out'?'<span class="pill demo">Falta iniciar sesión</span>':st=='err'?'<span class="pill bad">Error</span>':'';
  return`<div class="card"><b>Sincronizar celular y PC</b><div style="margin:8px 0">${est}</div>
  <div class="row">${st=='on'?'<button class="bt sm" data-act="fbnow">Sincronizar ahora</button><button class="bt2 sm" data-act="fblogout">Cerrar sesión</button>':'<button class="bt sm" data-act="fblogin">Iniciar sesión con Google</button>'}<button class="bt2 sm" data-act="fbclear">Quitar</button></div>${ban}
- <small class="mut" style="display:block;margin-top:6px">Se sincronizan apuestas, pronósticos, ajustes (incluida tu API key) y favoritos. No se sincroniza la caché.</small></div>`}
+ ${st=='on'?'<div class="row" style="margin-top:8px"><button class="bt2 sm" data-act="fbpull">Traer todo del servidor</button></div>':''}
+ <small class="mut" style="display:block;margin-top:6px">Versión 1.1 · Se sincronizan apuestas, pronósticos, ajustes (incluida tu API key) y favoritos. No se sincroniza la caché.</small></div>`}
 function viewCfg(){
  const nf=(k,l,st)=>`<div class="fld"><label>${l}</label><input type="number" step="${st||1}" data-cfg="${k}" value="${cfg[k]}"></div>`;
  const SI=SCinfo(),scHtml=`<div class="card"><b>Cuotas automáticas de las casas</b>${SI?`<p class="mut" style="margin:4px 0">Última lectura: ${SI.gen.toLocaleString('es-CO')} (${SI.fresh?'vigente':'vencida: no se usa'}). Partidos leídos: ${Object.entries(SI.n).map(([k,v])=>hname(k)+' '+v).join(' · ')}.</p>`:'<p class="mut" style="margin:4px 0">Todavía no hay lectura. La tarea de las 5:30 AM deja el archivo cuotas_casas.js junto a esta página.</p>'}<small class="mut">1X2 de Rushbet, Betplay, Wplay y Stake (su doble oportunidad se calcula desde su 1X2: es aproximada y suele quedar un poco por debajo de la real). Lo que escribas a mano tiene prioridad.</small></div>`;
@@ -1003,6 +1004,11 @@ Object.assign(ACT,{
  fbsave(){const t=document.getElementById('fbcfg');try{const c=SYNC.parse(t&&t.value);store().setItem('jm_fbcfg',JSON.stringify(c));SYNC.msg='';SYNC.init()}catch(e){SYNC.msg=e.message;render()}},
  fblogin(){SYNC.login()},fblogout(){SYNC.logout()},fbnow(){SYNC.now()},
  fbclear(){if(confirm('¿Quitar la sincronización de este aparato? Tus datos locales se quedan.'))SYNC.clear()}});
+
+Object.assign(ACT,{async fbpull(){
+ if(!confirm('Esto reemplaza lo de este aparato con lo guardado en tu cuenta. ¿Seguir?'))return;
+ try{for(const k of SYNCK){const sn=await SYNC.ref(k).get({source:'server'});if(!sn.exists)continue;const v=JSON.parse(sn.data().v);SYNC.set(k,v);LS.set(k,SYNC.get(k));SYNC.setB(k,SYNCMERGE.ids(k,v))}
+  SYNC.msg='Enviado. Datos traídos del servidor.';render();loadState();render()}catch(e){SYNC.msg=e.message;render()}}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=ACT[t.dataset.act];if(f)f(t.dataset,t,e)});
 document.addEventListener('change',e=>{
  const t=e.target,d=t.dataset;
