@@ -805,7 +805,7 @@ function viewReg(){
 
 function syncCard(){
  const st=SYNC.st,c=SYNC.conf();
- const ban=SYNC.msg?`<div class="banner err">${esc(SYNC.msg)}</div>`:'';
+ const ban=SYNC.msg?`<div class="banner ${/^Enviado/.test(SYNC.msg)?'ok':'err'}">${esc(SYNC.msg)}</div>`:'';
  if(!c)return`<div class="card"><b>Sincronizar celular y PC</b><p class="mut" style="margin:4px 0 8px">Crea tu proyecto gratis en Firebase y pega aquí su configuración (la guía paso a paso te la dio Claude). Después inicias sesión con Google y los cambios pasan solos entre aparatos.</p>
  <textarea id="fbcfg" rows="5" placeholder="const firebaseConfig = { apiKey: ..., authDomain: ..., projectId: ..., appId: ... }" style="width:100%;background:var(--in);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px monospace"></textarea>
  <div class="row" style="margin-top:8px"><button class="bt sm" data-act="fbsave">Guardar y conectar</button></div>${ban}</div>`;
@@ -1077,7 +1077,10 @@ const SYNCMERGE={
  pickBet(l,r){const lp=l.st=='pend',rp=r.st=='pend';return lp&&!rp?r:rp&&!lp?l:r},
  pickPred(l,r){return l.res!=null&&r.res==null?l:r},
  merge(k,local,remote,base){
-  if(k=='cfg')return(remote&&(remote._u||0)>(local&&local._u||0))?remote:local;
+  if(k=='cfg'){const rn=remote||{},ln=local||{},nw=(rn._u||0)>(ln._u||0)?rn:ln,ot=nw===rn?ln:rn,o=Object.assign({},nw);
+   ['key','ntfy'].forEach(f=>{if(!o[f]&&ot[f])o[f]=ot[f]});
+   if(o.bank&&ot.bank&&!Object.values(o.bank).some(v=>v>0)&&Object.values(ot.bank).some(v=>v>0))o.bank=ot.bank;
+   return o}
   if(k=='bets')return this.list(local||[],remote||[],base,b=>b.id,this.pickBet);
   if(k=='favs')return this.list(local||[],remote||[],base,x=>x,(l,r)=>r);
   if(k=='preds')return this.obj(local||{},remote||{},base,this.pickPred);
