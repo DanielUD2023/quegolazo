@@ -382,15 +382,25 @@ function parsePred(x){
 function parseOdds(r){
  const bks=(r&&r[0]&&r[0].bookmakers)||[];
  return bks.map(bk=>({id:bk.id,name:bk.name,odds:parse1x2(bk),dc:parseDC(bk),g:parseGoals(bk)})).filter(x=>x.odds)}
+
+function mktLam(mp,list){
+ if(!mp||!list)return null;const ps=[];
+ list.forEach(b=>{const g=b.g;if(g&&g.o25&&g.u25){const a=1/g.o25,c=1/g.u25;ps.push(a/(a+c))}});
+ if(!ps.length)return null;const po=ps.reduce((x,y)=>x+y,0)/ps.length;
+ let lo=1.0,hi=6.0;for(let i=0;i<40;i++){const T=(lo+hi)/2;if(goalsP(T/2,T/2).o25/100<po)lo=T;else hi=T}
+ const T=(lo+hi)/2;let best=null,bs=9;
+ for(let s=.2;s<=.8001;s+=.005){const q=poisson1x2(s*T,(1-s)*T),d=Math.abs(q[0]-mp[0])+Math.abs(q[2]-mp[2]);if(d<bs){bs=d;best=s}}
+ return[best*T,(1-best)*T]}
 async function analyzeOne(m){
  const kp='p'+m.id,ko='o'+m.id;
  if(!fresh(kp,PT)){const r=await api('/predictions?fixture='+m.id);cache[kp]=parsePred(r&&r[0])}
  if(!fresh(ko,OT)){const r=await api('/odds?fixture='+m.id);cache[ko]={t:Date.now(),list:parseOdds(r)}}
  const pr=cache[kp],mk=marketFromList(cache[ko].list);
  if(m.st=='next'&&pr.prov){const e=preds[m.id]||(preds[m.id]={id:m.id,h:m.h,a:m.a,lg:m.lgn,ts:m.ts,res:null});e.prov=pr.prov;if(mk)e.mk=mk.p;LASTLAM=null;const ow=ownP(m);if(ow)e.own=ow;
+  let GSRC='own';if(!LASTLAM){const ml=mktLam(mk&&mk.p,cache[ko].list);if(ml){LASTLAM=ml;GSRC='mkt'}}
   if(LASTLAM){const od={};(cache[ko].list||[]).forEach(b=>{if(b.g)Object.entries(b.g).forEach(([k,v])=>{if(!od[k]||v>od[k][0])od[k]=[v,b.name]})});
    GK.forEach(([k])=>{if(k[0]=='u'||k=='bn')return});
-   const gp=goalsP(LASTLAM[0],LASTLAM[1]);e.g={p:gp,od,lam:LASTLAM.map(v=>+v.toFixed(2))}}}
+   const gp=goalsP(LASTLAM[0],LASTLAM[1]);e.g={p:gp,od,lam:LASTLAM.map(v=>+v.toFixed(2)),src:GSRC}}}
  save('cache');save('preds')}
 const maxN=()=>{const w=new Date(Date.now()+(S.day||0)*864e5-5*36e5).getUTCDay();return(w==0||w==6)?Math.max(cfg.maxAn,cfg.maxAnWk||0):cfg.maxAn};
 const costOf=list=>sum(list.map(m=>(fresh('p'+m.id,PT)?0:1)+(fresh('o'+m.id,OT)?0:1)));
@@ -813,7 +823,7 @@ function syncCard(){
  return`<div class="card"><b>Sincronizar celular y PC</b><div style="margin:8px 0">${est}</div>
  <div class="row">${st=='on'?'<button class="bt sm" data-act="fbnow">Sincronizar ahora</button><button class="bt2 sm" data-act="fblogout">Cerrar sesión</button>':'<button class="bt sm" data-act="fblogin">Iniciar sesión con Google</button>'}<button class="bt2 sm" data-act="fbclear">Quitar</button></div>${ban}
  ${st=='on'?'<div class="row" style="margin-top:8px"><button class="bt2 sm" data-act="fbpull">Traer todo del servidor</button></div>':''}
- <small class="mut" style="display:block;margin-top:6px">Versión 1.1 · Se sincronizan apuestas, pronósticos, ajustes (incluida tu API key) y favoritos. No se sincroniza la caché.</small></div>`}
+ <small class="mut" style="display:block;margin-top:6px">Versión 1.2 · Se sincronizan apuestas, pronósticos, ajustes (incluida tu API key) y favoritos. No se sincroniza la caché.</small></div>`}
 function viewCfg(){
  const nf=(k,l,st)=>`<div class="fld"><label>${l}</label><input type="number" step="${st||1}" data-cfg="${k}" value="${cfg[k]}"></div>`;
  const SI=SCinfo(),scHtml=`<div class="card"><b>Cuotas automáticas de las casas</b>${SI?`<p class="mut" style="margin:4px 0">Última lectura: ${SI.gen.toLocaleString('es-CO')} (${SI.fresh?'vigente':'vencida: no se usa'}). Partidos leídos: ${Object.entries(SI.n).map(([k,v])=>hname(k)+' '+v).join(' · ')}.</p>`:'<p class="mut" style="margin:4px 0">Todavía no hay lectura. La tarea de las 5:30 AM deja el archivo cuotas_casas.js junto a esta página.</p>'}<small class="mut">1X2 de Rushbet, Betplay, Wplay y Stake (su doble oportunidad se calcula desde su 1X2: es aproximada y suele quedar un poco por debajo de la real). Lo que escribas a mano tiene prioridad.</small></div>`;
