@@ -380,7 +380,7 @@ function mktLam(mp,list){
  list.forEach(b=>{const g=b.g;if(g&&g.o25&&g.u25){const a=1/g.o25,c=1/g.u25;ps.push(a/(a+c))}});
  if(!ps.length)return null;const po=ps.reduce((x,y)=>x+y,0)/ps.length;
  let lo=1.0,hi=6.0;for(let i=0;i<40;i++){const T=(lo+hi)/2;if(goalsP(T/2,T/2).o25/100<po)lo=T;else hi=T}
- const T=(lo+hi)/2;let best=null,bs=9;
+ const T=(lo+hi)/2;let best=.5,bs=1e9;
  for(let s=.2;s<=.8001;s+=.005){const q=poisson1x2(s*T,(1-s)*T),d=Math.abs(q[0]-mp[0])+Math.abs(q[2]-mp[2]);if(d<bs){bs=d;best=s}}
  return[best*T,(1-best)*T]}
 async function analyzeOne(m){
