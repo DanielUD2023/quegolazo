@@ -823,7 +823,7 @@ function syncCard(){
  return`<div class="card"><b>Sincronizar celular y PC</b><div style="margin:8px 0">${est}</div>
  <div class="row">${st=='on'?'<button class="bt sm" data-act="fbnow">Sincronizar ahora</button><button class="bt2 sm" data-act="fblogout">Cerrar sesión</button>':'<button class="bt sm" data-act="fblogin">Iniciar sesión con Google</button>'}<button class="bt2 sm" data-act="fbclear">Quitar</button></div>${ban}
  ${st=='on'?'<div class="row" style="margin-top:8px"><button class="bt2 sm" data-act="fbpull">Traer todo del servidor</button></div>':''}
- <small class="mut" style="display:block;margin-top:6px">Versión 1.2 · Se sincronizan apuestas, pronósticos, ajustes (incluida tu API key) y favoritos. No se sincroniza la caché.</small></div>`}
+ <small class="mut" style="display:block;margin-top:6px">Versión 1.3 · Se sincronizan apuestas, pronósticos, ajustes (incluida tu API key) y favoritos. No se sincroniza la caché.</small></div>`}
 function viewCfg(){
  const nf=(k,l,st)=>`<div class="fld"><label>${l}</label><input type="number" step="${st||1}" data-cfg="${k}" value="${cfg[k]}"></div>`;
  const SI=SCinfo(),scHtml=`<div class="card"><b>Cuotas automáticas de las casas</b>${SI?`<p class="mut" style="margin:4px 0">Última lectura: ${SI.gen.toLocaleString('es-CO')} (${SI.fresh?'vigente':'vencida: no se usa'}). Partidos leídos: ${Object.entries(SI.n).map(([k,v])=>hname(k)+' '+v).join(' · ')}.</p>`:'<p class="mut" style="margin:4px 0">Todavía no hay lectura. La tarea de las 5:30 AM deja el archivo cuotas_casas.js junto a esta página.</p>'}<small class="mut">1X2 de Rushbet, Betplay, Wplay y Stake (su doble oportunidad se calcula desde su 1X2: es aproximada y suele quedar un poco por debajo de la real). Lo que escribas a mano tiene prioridad.</small></div>`;
@@ -1078,7 +1078,7 @@ function resolveAll(){
  if(n){save('bets');save('preds');S.impMsg={ok:1,t:'Resueltas '+n+' apuestas con el resultado final.'};S.tab='reg'}
  return n}
 /* =====================  SINCRONIZACIÓN (Firebase)  ===================== */
-const SYNCK=['cfg','bets','preds','man','favs'];
+const SYNCK=['cfg','bets','preds','man','favs','cache'];
 const SYNCMERGE={
  list(local,remote,base,keyf,pick){
   const L=new Map(local.map(x=>[keyf(x),x])),R=new Map(remote.map(x=>[keyf(x),x])),B=new Set(base||[]),out=new Map();
@@ -1098,6 +1098,7 @@ const SYNCMERGE={
    if(o.bank&&ot.bank&&!Object.values(o.bank).some(v=>v>0)&&Object.values(ot.bank).some(v=>v>0))o.bank=ot.bank;
    return o}
   if(k=='bets')return this.list(local||[],remote||[],base,b=>b.id,this.pickBet);
+  if(k=='cache'){const o=Object.assign({},local||{}),rm=remote||{};for(const id in rm){const r=rm[id],l=o[id];if(!l||((r&&r.t)||0)>((l&&l.t)||0))o[id]=r}return o}
   if(k=='favs')return this.list(local||[],remote||[],base,x=>x,(l,r)=>r);
   if(k=='preds')return this.obj(local||{},remote||{},base,this.pickPred);
   return this.obj(local||{},remote||{},base,(l,r)=>r)},
@@ -1108,8 +1109,8 @@ const SYNC={
  conf(){try{const v=store().getItem('jm_fbcfg');return v?JSON.parse(v):null}catch(e){return null}},
  getB(k){try{return JSON.parse(store().getItem('jm_sb_'+k)||'null')}catch(e){return null}},
  setB(k,v){try{store().setItem('jm_sb_'+k,JSON.stringify(v))}catch(e){}},
- get(k){return{cfg,bets,preds,man,favs}[k]},
- set(k,v){if(k=='cfg')cfg=Object.assign({},DEF,v,{bank:Object.assign({},DEF.bank,v.bank||{})});else if(k=='bets')bets=v;else if(k=='preds')preds=v;else if(k=='man')man=v;else favs=v},
+ get(k){return{cfg,bets,preds,man,favs,cache}[k]},
+ set(k,v){if(k=='cfg')cfg=Object.assign({},DEF,v,{bank:Object.assign({},DEF.bank,v.bank||{})});else if(k=='bets')bets=v;else if(k=='preds')preds=v;else if(k=='man')man=v;else if(k=='cache')cache=v;else favs=v},
  parse(txt){
   let s=String(txt||''),a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<a)throw new Error('No encontré la configuración (debe empezar con { y terminar con }).');
   s=s.slice(a,b+1).replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g,'$1"$2":').replace(/'/g,'"').replace(/,\s*}/g,'}');
