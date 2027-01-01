@@ -259,6 +259,7 @@ const GK=[['o15','Más de 1.5 goles'],['u15','Menos de 1.5 goles'],['o25','Más 
 function gProb(g,k){return k[0]=='u'?100-g.p['o'+k.slice(1)]:k=='bn'?100-g.p.by:g.p[k]}
 function gHit(k,sc){const[a,b]=sc.split('-').map(Number),t=a+b;return k=='by'?(a>0&&b>0):k=='bn'?!(a>0&&b>0):k[0]=='o'?t>+(k.slice(1,2)+'.5'):t<+(k.slice(1,2)+'.5')}
 function gPicks(e){
+ return[];
  if(!e.g||!e.g.p)return[];const mn=Math.max(55,cfg.pmin||45);let best=null;
  GK.forEach(([k])=>{const od=e.g.od&&e.g.od[k];if(!od)return;const p=gProb(e.g,k);if(p<mn)return;const ev=p/100*od[0]-1;if(ev*100<cfg.ev)return;if(!best||p>best.p)best={k,p,odd:od[0],house:od[1],ev}});
  return best?[best]:[]}
@@ -267,8 +268,8 @@ function goalsCard(){
  let n=0,w=0,pr=0;R.forEach(e=>gPicks(e).forEach(x=>{n++;const h=gHit(x.k,e.sc);if(h){w++;pr+=x.odd-1}else pr-=1}));
  let cn=0,cs=0,ch=0;R.forEach(e=>GK.forEach(([k])=>{const p=gProb(e.g,k);if(p>=60){cn++;cs+=p;if(gHit(k,e.sc))ch++}}));
  const open=P.flatMap(e=>gPicks(e).map(x=>({e,x}))).slice(0,8);
- return`<div class="card"><b>Goles y ambos marcan (prueba simulada, sin dinero)</b>
- <small class="mut">Desde 1-dic-2026: se registran las probabilidades del modelo y las cuotas de goles de la API; un pick = prob. ≥55% y valor ≥ tu EV mínimo, uno por partido, 1 unidad plana.</small>
+ return`<div class="card"><b>Goles y ambos marcan (solo informativo)</b>
+ <small class="mut">Cerrada el 1-ene-2027: ya no genera picks (solo 2 en 12 días y ninguno ganó). Se dejan las probabilidades del modelo solo como información.</small>
  <div class="kv"><div><small>Partidos con datos</small><b>${L.length}</b><small>${R.length} resueltos</small></div><div><small>Picks resueltos</small><b>${n}</b><small>${w} ganados</small></div><div><small>Ganancia (unidades)</small><b class="${pr>=0?'pos':'neg'}">${pr>=0?'+':''}${pr.toFixed(1)}</b><small>${n?(pr/n*100).toFixed(1)+'% ROI':'—'}</small></div></div>
  ${cn?`<small>Calibración (mercados con prob. ≥60%): el modelo decía <b>${(cs/cn).toFixed(0)}%</b> y se cumplió <b>${(ch/cn*100).toFixed(0)}%</b> (${cn} casos).</small>`:''}
  ${open.length?'<div style="margin-top:6px"><small>Pendientes:</small>'+open.map(({e,x})=>`<div style="font-size:13px">${esc(e.h)} vs ${esc(e.a)} · <b>${GK.find(g=>g[0]==x.k)[1]}</b> @ ${x.odd.toFixed(2)} (${x.p.toFixed(0)}%)</div>`).join('')+'</div>':''}</div>`}
@@ -823,7 +824,7 @@ function syncCard(){
  return`<div class="card"><b>Sincronizar celular y PC</b><div style="margin:8px 0">${est}</div>
  <div class="row">${st=='on'?'<button class="bt sm" data-act="fbnow">Sincronizar ahora</button><button class="bt2 sm" data-act="fblogout">Cerrar sesión</button>':'<button class="bt sm" data-act="fblogin">Iniciar sesión con Google</button>'}<button class="bt2 sm" data-act="fbclear">Quitar</button></div>${ban}
  ${st=='on'?'<div class="row" style="margin-top:8px"><button class="bt2 sm" data-act="fbpull">Traer todo del servidor</button></div>':''}
- <small class="mut" style="display:block;margin-top:6px">Versión 1.4 · Solo 1, X o 2 (sin doble oportunidad) · Se sincronizan apuestas, pronósticos, ajustes (incluida tu API key) y favoritos. No se sincroniza la caché.</small></div>`}
+ <small class="mut" style="display:block;margin-top:6px">Versión 1.5 · Solo 1, X o 2 (sin doble oportunidad) · Se sincronizan apuestas, pronósticos, ajustes (incluida tu API key) y favoritos. No se sincroniza la caché.</small></div>`}
 function viewCfg(){
  const nf=(k,l,st)=>`<div class="fld"><label>${l}</label><input type="number" step="${st||1}" data-cfg="${k}" value="${cfg[k]}"></div>`;
  const SI=SCinfo(),scHtml=`<div class="card"><b>Cuotas automáticas de las casas</b>${SI?`<p class="mut" style="margin:4px 0">Última lectura: ${SI.gen.toLocaleString('es-CO')} (${SI.fresh?'vigente':'vencida: no se usa'}). Partidos leídos: ${Object.entries(SI.n).map(([k,v])=>hname(k)+' '+v).join(' · ')}.</p>`:'<p class="mut" style="margin:4px 0">Todavía no hay lectura. La tarea de las 5:30 AM deja el archivo cuotas_casas.js junto a esta página.</p>'}<small class="mut">1X2 de Rushbet, Betplay, Wplay y Stake (su doble oportunidad se calcula desde su 1X2: es aproximada y suele quedar un poco por debajo de la real). Lo que escribas a mano tiene prioridad.</small></div>`;
